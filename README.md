@@ -1,6 +1,6 @@
 # KISUKE — Animation logo & bannière
 
-Animation 16:9 de 8 secondes associant le logo KISUKE et la bannière « Actu Gaming / Rocket League ».
+Animation 16:9 de 8 secondes : les cinq icônes de la bannière, sans texte, s’animent puis le rond central révèle le logo KISUKE par une transition circulaire.
 
 ## Ouvrir l’animation
 

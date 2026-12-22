@@ -9,6 +9,8 @@
   const duration = 8;
   const width = canvas.width;
   const height = canvas.height;
+  const centerX = 960;
+  const centerY = 540;
   const cropSize = 150;
   const iconSources = [
     { x: 136, y: 212 },
@@ -17,7 +19,7 @@
     { x: 695, y: 212 },
     { x: 882, y: 212 },
   ];
-  const iconTargets = [850, 1050, 1250, 1450, 1650];
+  const iconTargets = [460, 710, 960, 1210, 1460];
   let logoImage;
   let bannerImage;
   let currentTime = 0;
@@ -28,7 +30,6 @@
 
   const clamp01 = value => Math.max(0, Math.min(1, value));
   const progress = (time, start, end) => clamp01((time - start) / (end - start));
-  const easeOutCubic = value => 1 - Math.pow(1 - value, 3);
   const easeInOutCubic = value => value < 0.5
     ? 4 * value * value * value
     : 1 - Math.pow(-2 * value + 2, 3) / 2;
@@ -69,87 +70,66 @@
     context.restore();
   }
 
-  function drawLogo(time) {
-    const entrance = easeOutBack(progress(time, 0.25, 1.35));
-    const movement = easeInOutCubic(progress(time, 2.15, 3.15));
-    const exit = easeInOutCubic(progress(time, 7.25, 8));
-    const x = 960 + (400 - 960) * movement;
-    const y = 500 + (540 - 500) * movement;
-    const baseSize = 430 + (360 - 430) * movement;
-    const size = baseSize * (0.45 + 0.55 * entrance) * (1 - 0.08 * exit);
-    const rotation = -0.18 * (1 - entrance) + 0.03 * Math.sin(time * 2) * movement * (1 - exit);
-    const alpha = clamp01(progress(time, 0.25, 0.8)) * (1 - exit);
-    drawCenteredImage(logoImage, x, y, size, rotation, alpha);
-  }
-
-  function drawDivider(time) {
-    const entrance = easeOutCubic(progress(time, 2.6, 3.5));
-    const exit = easeInOutCubic(progress(time, 7.25, 8));
-    const halfHeight = 280 * entrance;
-    context.save();
-    context.globalAlpha = entrance * (1 - exit);
-    context.strokeStyle = '#111111';
-    context.lineWidth = 4;
-    context.beginPath();
-    context.moveTo(700, 540 - halfHeight);
-    context.lineTo(700, 540 + halfHeight);
-    context.stroke();
-    context.restore();
-  }
-
   function drawIcons(time) {
-    const exit = easeInOutCubic(progress(time, 7.25, 8));
     iconSources.forEach((source, index) => {
-      const entrance = progress(time, 3 + index * 0.18, 3.85 + index * 0.18);
+      const entrance = progress(time, 0.2 + index * 0.1, 1 + index * 0.1);
       const eased = easeOutBack(entrance);
-      const pulse = time > 5.2 ? 1 + 0.035 * Math.sin((time - 5.2) * 4 + index * 0.7) : 1;
-      const size = 130 * (0.2 + 0.8 * eased) * pulse * (1 - 0.08 * exit);
-      const rotation = -Math.PI / 2 * (1 - eased) + 0.04 * Math.sin(time * 2 + index) * entrance;
-      const alpha = clamp01(entrance * 1.5) * (1 - exit);
-      drawCenteredImage(bannerImage, iconTargets[index], 400, size, rotation, alpha, source);
+      const entranceAlpha = clamp01(entrance * 1.5);
+      if (index === 2) {
+        const centerEnergy = progress(time, 1.2, 1.6) * (1 - progress(time, 2.6, 3.2));
+        const prepare = easeInOutCubic(progress(time, 2.8, 4));
+        const pulse = 1 + 0.05 * Math.sin((time - 1.2) * 4) * centerEnergy;
+        const size = 150 * (0.2 + 0.8 * eased) * pulse + 30 * prepare;
+        const rotation = -Math.PI / 2 * (1 - eased) + Math.PI / 2 * prepare;
+        drawCenteredImage(bannerImage, centerX, centerY, size, rotation, entranceAlpha, source);
+        return;
+      }
+      const direction = index < 2 ? -1 : 1;
+      const dance = progress(time, 1.2, 1.6) * (1 - progress(time, 2.4, 2.8));
+      const exit = easeInOutCubic(progress(time, 2.5 + (index % 2) * 0.1, 3.4 + (index % 2) * 0.1));
+      const pulse = 1 + 0.12 * Math.sin((time - 1.2) * 5 + index) * dance;
+      const size = 150 * (0.2 + 0.8 * eased) * pulse * (1 - 0.5 * exit);
+      const x = iconTargets[index] + direction * (45 * dance + 260 * exit);
+      const y = centerY + (index % 2 === 0 ? -1 : 1) * 70 * exit;
+      const rotation = -Math.PI / 2 * (1 - eased)
+        + direction * (Math.PI * 1.5 * progress(time, 1.2, 2.6) + Math.PI * exit);
+      const alpha = entranceAlpha * (1 - exit);
+      if (alpha > 0) {
+        drawCenteredImage(bannerImage, x, y, size, rotation, alpha, source);
+      }
     });
   }
 
-  function drawTrackedText(text, centerX, y, fontSize, tracking, alpha, reveal) {
-    context.save();
-    context.globalAlpha = alpha;
-    context.fillStyle = '#161616';
-    context.font = `300 ${fontSize}px Arial, Helvetica, sans-serif`;
-    context.textBaseline = 'middle';
-    const characters = [...text];
-    const widths = characters.map(character => context.measureText(character).width);
-    const totalWidth = widths.reduce((sum, characterWidth) => sum + characterWidth, 0)
-      + tracking * (characters.length - 1);
-    if (reveal < 1) {
+  function drawCircularReveal(time) {
+    const transition = easeInOutCubic(progress(time, 4, 6.2));
+    const logoEntrance = easeOutBack(progress(time, 4, 6.2));
+    const logoSize = 520 * (0.85 + 0.15 * logoEntrance);
+    const logoRotation = -0.08 * (1 - transition);
+    const logoAlpha = clamp01(progress(time, 4, 4.6));
+    if (time < 6.2) {
+      drawCenteredImage(logoImage, centerX, centerY, logoSize, logoRotation, logoAlpha);
+      const innerRadius = 45 + 1600 * transition;
+      const outerRadius = innerRadius + 25 * (1 - transition);
+      context.save();
+      context.fillStyle = '#ffffff';
       context.beginPath();
-      context.rect(
-        centerX - totalWidth / 2 - 20,
-        y - fontSize,
-        (totalWidth + 40) * reveal,
-        fontSize * 2,
-      );
-      context.clip();
+      context.rect(0, 0, width, height);
+      context.arc(centerX, centerY, innerRadius, 0, Math.PI * 2, true);
+      context.fill('evenodd');
+      context.restore();
+      context.save();
+      context.fillStyle = '#111111';
+      context.beginPath();
+      context.arc(centerX, centerY, outerRadius, 0, Math.PI * 2);
+      context.arc(centerX, centerY, innerRadius, 0, Math.PI * 2, true);
+      context.fill('evenodd');
+      context.restore();
+      return;
     }
-    let x = centerX - totalWidth / 2;
-    characters.forEach((character, index) => {
-      context.fillText(character, x, y);
-      x += widths[index] + tracking;
-    });
-    context.restore();
-  }
-
-  function drawText(time) {
-    const entrance = easeOutCubic(progress(time, 4.35, 5.35));
-    const exit = easeInOutCubic(progress(time, 7.25, 8));
-    const alpha = entrance * (1 - exit);
-    const tracking = 14 - 9 * entrance;
-    drawTrackedText('ACTU GAMING / ROCKET LEAGUE', 1250, 580, 34, tracking, alpha, entrance);
-    const lineWidth = 620 * entrance;
-    context.save();
-    context.globalAlpha = alpha;
-    context.fillStyle = '#111111';
-    context.fillRect(1250 - lineWidth / 2, 640, lineWidth, 4);
-    context.restore();
+    const settle = 1 - progress(time, 7.2, 7.8);
+    const pulse = 1 + 0.015 * Math.sin((time - 6.2) * 2.5) * settle;
+    const rotation = 0.02 * Math.sin((time - 6.2) * 2.5) * settle;
+    drawCenteredImage(logoImage, centerX, centerY, 520 * pulse, rotation, 1);
   }
 
   function render(time) {
@@ -158,10 +138,11 @@
     if (!logoImage || !bannerImage) {
       return;
     }
-    drawLogo(time);
-    drawDivider(time);
-    drawIcons(time);
-    drawText(time);
+    if (time < 4) {
+      drawIcons(time);
+    } else {
+      drawCircularReveal(time);
+    }
   }
 
   function updatePlayButton() {
@@ -221,7 +202,7 @@
     recorder.addEventListener('stop', () => {
       const blob = new Blob(chunks, { type: 'video/webm' });
       downloadLink.href = URL.createObjectURL(blob);
-      downloadLink.download = 'kisuke-actu-gaming-rocket-league.webm';
+      downloadLink.download = 'kisuke-logo-final.webm';
       downloadLink.hidden = false;
       recording = false;
       recordButton.disabled = false;
