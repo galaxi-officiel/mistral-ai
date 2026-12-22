@@ -90,7 +90,7 @@
       const pulse = 1 + 0.12 * Math.sin((time - 1.2) * 5 + index) * dance;
       const size = 150 * (0.2 + 0.8 * eased) * pulse * (1 - 0.5 * exit);
       const x = iconTargets[index] + direction * (45 * dance + 260 * exit);
-      const y = centerY + (index % 2 === 0 ? -1 : 1) * 70 * exit;
+      const y = centerY;
       const rotation = -Math.PI / 2 * (1 - eased)
         + direction * (Math.PI * 1.5 * progress(time, 1.2, 2.6) + Math.PI * exit);
       const alpha = entranceAlpha * (1 - exit);
@@ -102,20 +102,15 @@
 
   function drawCircularReveal(time) {
     const transition = easeInOutCubic(progress(time, 4, 6.2));
-    const logoEntrance = easeOutBack(progress(time, 4, 6.2));
-    const logoSize = 520 * (0.85 + 0.15 * logoEntrance);
-    const logoRotation = -0.08 * (1 - transition);
-    const logoAlpha = clamp01(progress(time, 4, 4.6));
     if (time < 6.2) {
-      drawCenteredImage(logoImage, centerX, centerY, logoSize, logoRotation, logoAlpha);
       const innerRadius = 45 + 1600 * transition;
       const outerRadius = innerRadius + 25 * (1 - transition);
+      const logoAlpha = easeInOutCubic(progress(time, 4.15, 5.85));
       context.save();
-      context.fillStyle = '#ffffff';
       context.beginPath();
-      context.rect(0, 0, width, height);
-      context.arc(centerX, centerY, innerRadius, 0, Math.PI * 2, true);
-      context.fill('evenodd');
+      context.arc(centerX, centerY, innerRadius, 0, Math.PI * 2);
+      context.clip();
+      drawCenteredImage(logoImage, centerX, centerY, 520, 0, logoAlpha);
       context.restore();
       context.save();
       context.fillStyle = '#111111';
@@ -126,10 +121,7 @@
       context.restore();
       return;
     }
-    const settle = 1 - progress(time, 7.2, 7.8);
-    const pulse = 1 + 0.015 * Math.sin((time - 6.2) * 2.5) * settle;
-    const rotation = 0.02 * Math.sin((time - 6.2) * 2.5) * settle;
-    drawCenteredImage(logoImage, centerX, centerY, 520 * pulse, rotation, 1);
+    drawCenteredImage(logoImage, centerX, centerY, 520, 0, 1);
   }
 
   function render(time) {
